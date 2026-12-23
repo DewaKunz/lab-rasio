@@ -740,13 +740,20 @@ export default function SkemaPage() {
               </div>
             </div>
 
-            <div className="pt-3">
+            <div className="pt-3 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Link
+                href="/materi"
+                className="w-full sm:w-auto btn-game-blue min-h-14 sm:min-h-16 px-8 sm:px-10 text-lg sm:text-xl touch-manipulation"
+              >
+                <span>Baca Rangkuman Materi! 📚</span>
+                <ArrowRight className="h-5 w-5 sm:h-6 sm:w-6 ml-2" />
+              </Link>
               <Link
                 href="/"
-                className="w-full sm:w-auto btn-game-yellow min-h-16 px-12 text-xl"
+                className="w-full sm:w-auto btn-game-yellow min-h-14 sm:min-h-16 px-8 sm:px-10 text-lg sm:text-xl touch-manipulation"
               >
-                <Trophy className="h-6 w-6 mr-2" />
-                <span>Kembali ke Peta Petualangan! 🏠</span>
+                <Trophy className="h-5 w-5 sm:h-6 sm:w-6 mr-2" />
+                <span>Kembali ke Peta! 🏠</span>
               </Link>
             </div>
           </motion.div>

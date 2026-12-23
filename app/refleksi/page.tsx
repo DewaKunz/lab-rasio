@@ -274,6 +274,12 @@ export default function RefleksiPage() {
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
+                href="/materi"
+                className="w-full sm:w-auto btn-game-blue min-h-14 sm:min-h-16 px-6 sm:px-10 text-lg sm:text-xl touch-manipulation"
+              >
+                <span>Baca Rangkuman Materi! 📚</span>
+              </Link>
+              <Link
                 href="/"
                 className="w-full sm:w-auto btn-game-yellow min-h-14 sm:min-h-16 px-6 sm:px-10 text-lg sm:text-xl touch-manipulation"
               >

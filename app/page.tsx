@@ -85,7 +85,7 @@ export default function StudentLoginPage() {
           localStorage.setItem("lab_rasio_student_avatar", selectedAvatar);
         }
 
-        router.push("/aksi");
+        router.push("/tujuan");
       } else {
         setErrorMessage(result.error || "Gagal masuk. Coba ketik namamu lagi ya.");
         soundFx.playRetry();
@@ -99,13 +99,13 @@ export default function StudentLoginPage() {
         localStorage.setItem("lab_rasio_student_avatar", selectedAvatar);
       }
       soundFx.playSuccess();
-      router.push("/aksi");
+      router.push("/tujuan");
     }
   };
 
   const handleContinueAsExisting = () => {
     soundFx.playSuccess();
-    router.push("/aksi");
+    router.push("/tujuan");
   };
 
   return (
