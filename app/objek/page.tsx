@@ -15,6 +15,7 @@ import {
   Star,
 } from "lucide-react";
 import { soundFx } from "@/lib/audio";
+import { saveStageProgressAction } from "@/actions/progress";
 import MascotBubble from "@/components/MascotBubble";
 import ModalPortal from "@/components/ModalPortal";
 
@@ -284,9 +285,28 @@ export default function ObjekPage() {
       setSelectedCardId(null);
 
       if (updatedMatches.length === currentRound.cards.length) {
+        const nextCompleted = completedRounds.includes(currentRound.id)
+          ? completedRounds
+          : [...completedRounds, currentRound.id];
         if (!completedRounds.includes(currentRound.id)) {
-          setCompletedRounds((prev) => [...prev, currentRound.id]);
+          setCompletedRounds(nextCompleted);
         }
+
+        const localName =
+          typeof window !== "undefined" ? localStorage.getItem("lab_rasio_student_name") || undefined : undefined;
+        const localClass =
+          typeof window !== "undefined" ? localStorage.getItem("lab_rasio_student_class") || undefined : undefined;
+        const localId =
+          typeof window !== "undefined" ? localStorage.getItem("lab_rasio_student_id") || undefined : undefined;
+
+        void saveStageProgressAction({
+          studentId: localId,
+          studentName: localName,
+          studentClass: localClass,
+          stage: "OBJEK",
+          isCompleted: nextCompleted.length >= OBJEK_ROUNDS.length,
+          score: Math.round((nextCompleted.length / OBJEK_ROUNDS.length) * 100),
+        });
 
         setTimeout(() => {
           confetti({

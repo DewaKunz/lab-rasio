@@ -33,6 +33,7 @@ export async function getTeacherDashboardData(): Promise<{
   totalReflections: number;
   avgCompletionRate: number;
   isMock: boolean;
+  dbConnected: boolean;
 }> {
   // 1. Ambil data dari persistent JSON store
   const storedStudents = getStoredStudents();
@@ -63,6 +64,7 @@ export async function getTeacherDashboardData(): Promise<{
   }
 
   // 2. Coba gabungkan dengan data Prisma PostgreSQL jika database sedang aktif
+  let dbConnected = false;
   try {
     const rawStudents = await prisma.student.findMany({
       include: {
@@ -78,6 +80,7 @@ export async function getTeacherDashboardData(): Promise<{
         createdAt: "desc",
       },
     });
+    dbConnected = true;
 
     if (rawStudents && rawStudents.length > 0) {
       for (const s of rawStudents) {
@@ -87,9 +90,6 @@ export async function getTeacherDashboardData(): Promise<{
         const proses = pMap.get("PROSES") || { isCompleted: false, score: 0 };
         const objek = pMap.get("OBJEK") || { isCompleted: false, score: 0 };
         const skema = pMap.get("SKEMA") || { isCompleted: false, score: 0 };
-
-        const stagesDone = [aksi, proses, objek, skema].filter((p) => p.isCompleted).length;
-        const completionRate = Math.round((stagesDone / 4) * 100);
 
         const latestRef = s.reflections[0];
         let reflectionData = null;
@@ -114,23 +114,42 @@ export async function getTeacherDashboardData(): Promise<{
 
         const existingInMap = studentMap.get(s.name.toLowerCase());
 
-        // Jika sudah ada refleksi di database, gunakan data database
-        if (reflectionData || !existingInMap) {
-          studentMap.set(s.name.toLowerCase(), {
-            id: s.id,
-            name: s.name,
-            class: s.class,
-            createdAt: s.createdAt,
-            progress: {
-              aksi: { isCompleted: aksi.isCompleted, score: aksi.score },
-              proses: { isCompleted: proses.isCompleted, score: proses.score },
-              objek: { isCompleted: objek.isCompleted, score: objek.score },
-              skema: { isCompleted: skema.isCompleted, score: skema.score },
-            },
-            completionRate,
-            reflection: reflectionData || existingInMap?.reflection || null,
-          });
-        }
+        const mergedProgress = {
+          aksi: {
+            isCompleted: Boolean(aksi.isCompleted || existingInMap?.progress.aksi.isCompleted),
+            score: Math.max(aksi.score, existingInMap?.progress.aksi.score ?? 0),
+          },
+          proses: {
+            isCompleted: Boolean(proses.isCompleted || existingInMap?.progress.proses.isCompleted),
+            score: Math.max(proses.score, existingInMap?.progress.proses.score ?? 0),
+          },
+          objek: {
+            isCompleted: Boolean(objek.isCompleted || existingInMap?.progress.objek.isCompleted),
+            score: Math.max(objek.score, existingInMap?.progress.objek.score ?? 0),
+          },
+          skema: {
+            isCompleted: Boolean(skema.isCompleted || existingInMap?.progress.skema.isCompleted),
+            score: Math.max(skema.score, existingInMap?.progress.skema.score ?? 0),
+          },
+        };
+
+        const stagesDone = [
+          mergedProgress.aksi,
+          mergedProgress.proses,
+          mergedProgress.objek,
+          mergedProgress.skema,
+        ].filter((p) => p.isCompleted).length;
+        const completionRate = Math.round((stagesDone / 4) * 100);
+
+        studentMap.set(s.name.toLowerCase(), {
+          id: s.id,
+          name: s.name,
+          class: s.class,
+          createdAt: s.createdAt,
+          progress: mergedProgress,
+          completionRate,
+          reflection: reflectionData || existingInMap?.reflection || null,
+        });
       }
     }
   } catch (error) {
@@ -156,6 +175,7 @@ export async function getTeacherDashboardData(): Promise<{
     totalReflections,
     avgCompletionRate,
     isMock: false,
+    dbConnected,
   };
 }
 
@@ -175,6 +195,6 @@ export async function syncClientReflectionAction(data: {
   }
 
   const { saveStoredReflection } = await import("@/lib/store");
-  saveStoredReflection(studentName, dailyExample, understoodText, confusedText);
+  saveStoredReflection(studentName, dailyExample, understoodText, confusedText, studentClass);
   return { success: true };
 }

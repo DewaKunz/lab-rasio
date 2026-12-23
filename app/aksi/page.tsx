@@ -24,6 +24,7 @@ import {
   Star,
 } from "lucide-react";
 import { soundFx } from "@/lib/audio";
+import { saveStageProgressAction } from "@/actions/progress";
 import MascotBubble from "@/components/MascotBubble";
 import ModalPortal from "@/components/ModalPortal";
 
@@ -255,9 +256,28 @@ export default function AksiPage() {
         detail: `Kamu memasukkan tepat ${currentMission.targetRed} keping merah dan ${currentMission.targetBlue} keping biru! Rasionya sempurna ${currentMission.targetRed} : ${currentMission.targetBlue}!`,
       });
 
+      const nextCompleted = completedMissions.includes(currentMission.id)
+        ? completedMissions
+        : [...completedMissions, currentMission.id];
       if (!completedMissions.includes(currentMission.id)) {
-        setCompletedMissions((prev) => [...prev, currentMission.id]);
+        setCompletedMissions(nextCompleted);
       }
+
+      const localName =
+        typeof window !== "undefined" ? localStorage.getItem("lab_rasio_student_name") || undefined : undefined;
+      const localClass =
+        typeof window !== "undefined" ? localStorage.getItem("lab_rasio_student_class") || undefined : undefined;
+      const localId =
+        typeof window !== "undefined" ? localStorage.getItem("lab_rasio_student_id") || undefined : undefined;
+
+      void saveStageProgressAction({
+        studentId: localId,
+        studentName: localName,
+        studentClass: localClass,
+        stage: "AKSI",
+        isCompleted: nextCompleted.length >= MISSIONS.length,
+        score: Math.round((nextCompleted.length / MISSIONS.length) * 100),
+      });
 
       confetti({
         particleCount: 120,

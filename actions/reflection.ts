@@ -1,12 +1,14 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { saveStoredReflection } from "@/lib/store";
 
 export interface SaveReflectionInput {
   studentId?: string;
   studentName?: string;
+  studentClass?: string;
   dailyExample: string;
   understoodText: string;
   confusedText: string;
@@ -38,15 +40,24 @@ export async function saveReflectionAction(
   const cookieStore = cookies();
   const sessionStudentId = input.studentId || cookieStore.get("student_id")?.value;
   const rawCookieName = cookieStore.get("student_name")?.value;
-  const sessionStudentName = input.studentName || (rawCookieName ? decodeURIComponent(rawCookieName) : "Ayu Putri");
+  const rawCookieClass = cookieStore.get("student_class")?.value;
+  const sessionStudentName = (
+    input.studentName ||
+    (rawCookieName ? decodeURIComponent(rawCookieName) : "Siswa Lab Rasio")
+  ).trim();
+  const sessionStudentClass = (
+    input.studentClass ||
+    (rawCookieClass ? decodeURIComponent(rawCookieClass) : "Kelas 6 SD")
+  ).trim();
 
-  // 1. ALWAYS SAVE TO PERSISTENT LOCAL STORE (Guarantees data is never lost!)
-  const identifier = sessionStudentName || sessionStudentId || "student-sample-1";
+  // 1. ALWAYS SAVE TO PERSISTENT STORE
+  const identifier = sessionStudentName || sessionStudentId || "Siswa Lab Rasio";
   const storedRecord = saveStoredReflection(
     identifier,
     dailyExample,
     understoodText,
-    confusedText
+    confusedText,
+    sessionStudentClass
   );
 
   let reflectionId = "reflection-" + Date.now();
@@ -69,14 +80,16 @@ export async function saveReflectionAction(
     }
 
     if (!student) {
-      student = await prisma.student.upsert({
-        where: { id: "student-sample-1" },
-        update: {},
-        create: {
-          id: "student-sample-1",
-          name: sessionStudentName || "Ayu Putri",
-          class: "Kelas 6 SD",
+      student = await prisma.student.create({
+        data: {
+          name: sessionStudentName || "Siswa Lab Rasio",
+          class: sessionStudentClass || "Kelas 6 SD",
         },
+      });
+    } else if (sessionStudentClass && student.class !== sessionStudentClass) {
+      student = await prisma.student.update({
+        where: { id: student.id },
+        data: { class: sessionStudentClass },
       });
     }
 
@@ -116,6 +129,12 @@ export async function saveReflectionAction(
     }
   } catch (dbError) {
     console.warn("Prisma offline / using persistent store for LKPD reflection:", dbError);
+  }
+
+  try {
+    revalidatePath("/guru");
+  } catch {
+    // ignore
   }
 
   return {

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { soundFx } from "@/lib/audio";
 import { saveReflectionAction } from "@/actions/reflection";
+import { saveStageProgressAction } from "@/actions/progress";
 import MascotBubble from "@/components/MascotBubble";
 import ModalPortal from "@/components/ModalPortal";
 
@@ -156,9 +157,28 @@ export default function SkemaPage() {
       setIsChallengeSuccess(true);
       setChallengeFeedback(currentChallenge.explanation);
 
+      const nextCompleted = completedChallenges.includes(currentChallenge.id)
+        ? completedChallenges
+        : [...completedChallenges, currentChallenge.id];
       if (!completedChallenges.includes(currentChallenge.id)) {
-        setCompletedChallenges((prev) => [...prev, currentChallenge.id]);
+        setCompletedChallenges(nextCompleted);
       }
+
+      const localName =
+        typeof window !== "undefined" ? localStorage.getItem("lab_rasio_student_name") || undefined : undefined;
+      const localClass =
+        typeof window !== "undefined" ? localStorage.getItem("lab_rasio_student_class") || undefined : undefined;
+      const localId =
+        typeof window !== "undefined" ? localStorage.getItem("lab_rasio_student_id") || undefined : undefined;
+
+      void saveStageProgressAction({
+        studentId: localId,
+        studentName: localName,
+        studentClass: localClass,
+        stage: "SKEMA",
+        isCompleted: nextCompleted.length >= SKEMA_CHALLENGES.length,
+        score: Math.round((nextCompleted.length / SKEMA_CHALLENGES.length) * 100),
+      });
 
       confetti({
         particleCount: 130,
@@ -219,6 +239,10 @@ export default function SkemaPage() {
     setIsSubmittingLkpd(true);
 
     try {
+      const localId =
+        typeof window !== "undefined"
+          ? localStorage.getItem("lab_rasio_student_id") || undefined
+          : undefined;
       const localName =
         typeof window !== "undefined"
           ? localStorage.getItem("lab_rasio_student_name")
@@ -229,7 +253,9 @@ export default function SkemaPage() {
           : "Kelas 6 SD";
 
       const result = await saveReflectionAction({
-        studentName: localName || "Ayu Putri",
+        studentId: localId,
+        studentName: localName || "Siswa Lab Rasio",
+        studentClass: localClass || "Kelas 6 SD",
         dailyExample,
         understoodText,
         confusedText,

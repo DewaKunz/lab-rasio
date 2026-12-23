@@ -49,6 +49,10 @@ export default function RefleksiPage() {
     setIsSubmitting(true);
 
     try {
+      const localId =
+        typeof window !== "undefined"
+          ? localStorage.getItem("lab_rasio_student_id") || undefined
+          : undefined;
       const localName =
         typeof window !== "undefined"
           ? localStorage.getItem("lab_rasio_student_name")
@@ -59,7 +63,9 @@ export default function RefleksiPage() {
           : "Kelas 6 SD";
 
       const res = await saveReflectionAction({
-        studentName: localName || "Ayu Putri",
+        studentId: localId,
+        studentName: localName || "Siswa Lab Rasio",
+        studentClass: localClass || "Kelas 6 SD",
         dailyExample,
         understoodText,
         confusedText,

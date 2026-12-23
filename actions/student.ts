@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { upsertStoredStudent } from "@/lib/store";
 
@@ -82,6 +83,14 @@ export async function loginStudentAction(
     activeId = student.id;
     activeName = student.name;
     activeClass = student.class;
+
+    if (studentClass.trim() && student.class !== studentClass.trim()) {
+      const updated = await prisma.student.update({
+        where: { id: student.id },
+        data: { class: studentClass.trim() },
+      });
+      activeClass = updated.class;
+    }
   } catch (dbErr) {
     console.warn("Database offline / using local persistent store for login:", dbErr);
   }
@@ -111,6 +120,12 @@ export async function loginStudentAction(
     path: "/",
     sameSite: "lax",
   });
+
+  try {
+    revalidatePath("/guru");
+  } catch {
+    // ignore
+  }
 
   return {
     success: true,

@@ -30,6 +30,7 @@ export default function TeacherDashboardPage() {
   const [students, setStudents] = useState<StudentProgressRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [isMockData, setIsMockData] = useState(false);
+  const [dbConnected, setDbConnected] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState<string>("ALL");
   const [expandedReflectionId, setExpandedReflectionId] = useState<string | null>(null);
@@ -67,6 +68,7 @@ export default function TeacherDashboardPage() {
       const data = await getTeacherDashboardData();
       setStudents(data.students);
       setIsMockData(data.isMock);
+      setDbConnected(data.dbConnected);
       setStats({
         totalStudents: data.totalStudents,
         totalReflections: data.totalReflections,
@@ -140,6 +142,15 @@ export default function TeacherDashboardPage() {
       </div>
 
       {/* Demo / Mock Notice if database empty */}
+      {!dbConnected && (
+        <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-xs sm:text-sm text-amber-950 flex items-start gap-3">
+          <span className="text-xl">⚠️</span>
+          <div>
+            <strong>Penyimpanan Sementara (Database Cloud Belum Aktif):</strong> Data murid saat ini tersimpan di penyimpanan sementara server. Agar data dari HP siswa langsung tersimpan permanen dan muncul di laptop guru di Vercel, pastikan <code className="rounded bg-amber-200 px-1.5 py-0.5 font-mono text-xs">DATABASE_URL</code> (PostgreSQL, misalnya Neon/Supabase) sudah diisi di <strong>Vercel Environment Variables</strong>.
+          </div>
+        </div>
+      )}
+
       {isMockData && (
         <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-xs sm:text-sm text-amber-900 flex items-start gap-3">
           <span className="text-xl">ℹ️</span>
@@ -322,11 +333,13 @@ export default function TeacherDashboardPage() {
                               className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black border ${
                                 student.progress.aksi.isCompleted
                                   ? "bg-rose-100 text-rose-800 border-rose-300"
+                                  : student.progress.aksi.score > 0
+                                  ? "bg-rose-50 text-rose-600 border-rose-200"
                                   : "bg-slate-100 text-slate-400 border-slate-200"
                               }`}
-                              title={`Aksi: ${student.progress.aksi.isCompleted ? "Selesai (100 XP)" : "Belum"}`}
+                              title={`Aksi: ${student.progress.aksi.isCompleted ? "Selesai (100%)" : `${student.progress.aksi.score}%`}`}
                             >
-                              🚀 Aksi {student.progress.aksi.isCompleted ? "✓" : "-"}
+                              🚀 Aksi {student.progress.aksi.isCompleted ? "✓" : student.progress.aksi.score > 0 ? `${student.progress.aksi.score}%` : "-"}
                             </span>
 
                             {/* Proses Badge */}
@@ -338,9 +351,9 @@ export default function TeacherDashboardPage() {
                                   ? "bg-amber-50 text-amber-600 border-amber-200"
                                   : "bg-slate-100 text-slate-400 border-slate-200"
                               }`}
-                              title={`Proses: ${student.progress.proses.isCompleted ? "Selesai (100 XP)" : "Aktif"}`}
+                              title={`Proses: ${student.progress.proses.isCompleted ? "Selesai (100%)" : `${student.progress.proses.score}%`}`}
                             >
-                              ⚡ Proses {student.progress.proses.isCompleted ? "✓" : "-"}
+                              ⚡ Proses {student.progress.proses.isCompleted ? "✓" : student.progress.proses.score > 0 ? `${student.progress.proses.score}%` : "-"}
                             </span>
 
                             {/* Objek Badge */}
@@ -348,11 +361,13 @@ export default function TeacherDashboardPage() {
                               className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black border ${
                                 student.progress.objek.isCompleted
                                   ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                  : student.progress.objek.score > 0
+                                  ? "bg-emerald-50 text-emerald-600 border-emerald-200"
                                   : "bg-slate-100 text-slate-400 border-slate-200"
                               }`}
-                              title={`Objek: ${student.progress.objek.isCompleted ? "Selesai (100 XP)" : "Belum"}`}
+                              title={`Objek: ${student.progress.objek.isCompleted ? "Selesai (100%)" : `${student.progress.objek.score}%`}`}
                             >
-                              📦 Objek {student.progress.objek.isCompleted ? "✓" : "-"}
+                              📦 Objek {student.progress.objek.isCompleted ? "✓" : student.progress.objek.score > 0 ? `${student.progress.objek.score}%` : "-"}
                             </span>
 
                             {/* Skema Badge */}
@@ -360,11 +375,13 @@ export default function TeacherDashboardPage() {
                               className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black border ${
                                 student.progress.skema.isCompleted
                                   ? "bg-purple-100 text-purple-800 border-purple-300"
+                                  : student.progress.skema.score > 0
+                                  ? "bg-purple-50 text-purple-600 border-purple-200"
                                   : "bg-slate-100 text-slate-400 border-slate-200"
                               }`}
-                              title={`Skema: ${student.progress.skema.isCompleted ? "Selesai (100 XP)" : "Belum"}`}
+                              title={`Skema: ${student.progress.skema.isCompleted ? "Selesai (100%)" : `${student.progress.skema.score}%`}`}
                             >
-                              👑 Skema {student.progress.skema.isCompleted ? "✓" : "-"}
+                              👑 Skema {student.progress.skema.isCompleted ? "✓" : student.progress.skema.score > 0 ? `${student.progress.skema.score}%` : "-"}
                             </span>
                           </div>
                         </td>
